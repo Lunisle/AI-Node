@@ -60,6 +60,9 @@ export const dsh = {
   stop: () => call('dsh', 'stop'),
   state: () => call('dsh', 'state'),
   skills: () => call('dsh', 'skills'),
+  runtime: () => call('dsh', 'runtime'),
+  pickPack: () => call('dsh', 'pickPack'),
+  installPack: (packPath) => call('dsh', 'installPack', { path: packPath }),
   onStatus: (callback) => bridge().dsh.onStatus(callback),
 }
 

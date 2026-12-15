@@ -11,6 +11,7 @@ const { registerLibraryIpc } = require('./services/ipc-library.cjs')
 const { registerPromptsIpc } = require('./services/ipc-prompts.cjs')
 const { Library } = require('./services/library.cjs')
 const { DshWebHost } = require('./services/dsh-web-host.cjs')
+const { runtimeInfo, findPackCandidates, installPack } = require('./services/ai-runtime.cjs')
 const { DshWorkspaceSync, removeWorkspaceFromDsh, removeWorkspaceSessions, listWorkspacePaths } = require('./services/dsh-workspace-sync.cjs')
 const { Settings } = require('./services/settings.cjs')
 const { Editors } = require('./services/editors.cjs')
@@ -339,6 +340,7 @@ if (!gotLock) {
     dshHost = new DshWebHost({
       settings,
       envHome: layout.dshHome,
+      userData: app.getPath('userData'),
     })
     {
       const known = listWorkspacePaths(dshHost.envHome)
@@ -425,6 +427,36 @@ if (!gotLock) {
     })
     ipcMain.handle('dsh:stop', async () => ok(dshHost.stop() || { state: 'stopped' }))
     ipcMain.handle('dsh:state', async () => ok(dshHost.status))
+    ipcMain.handle('dsh:runtime', async () => ok(runtimeInfo(app.getPath('userData'))))
+    ipcMain.handle('dsh:pickPack', async () => {
+      const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null
+      const options = {
+        title: '选择 AI 组件包',
+        properties: ['openFile'],
+        filters: [{ name: 'AI 组件包（*.7z）', extensions: ['7z'] }],
+      }
+      const result = window
+        ? await dialog.showOpenDialog(window, options)
+        : await dialog.showOpenDialog(options)
+      if (result.canceled || !result.filePaths[0]) return ok({ canceled: true })
+      return ok({ canceled: false, path: result.filePaths[0] })
+    })
+    ipcMain.handle('dsh:installPack', async (_event, payload) => {
+      try {
+        const userData = app.getPath('userData')
+        const chosen = typeof payload?.path === 'string' && payload.path
+          ? payload.path
+          : (findPackCandidates(userData)[0]?.path || '')
+        if (!chosen) {
+          return { ok: false, reason: 'NO_PACK', message: '没有找到 AI 组件包，请先选择组件包文件' }
+        }
+        const installed = await installPack(chosen, userData)
+        dshHost.restart().catch(() => {})
+        return ok(installed)
+      } catch (error) {
+        return fail(error)
+      }
+    })
     ipcMain.handle('dsh:skills', async () => ok(listDshSkills(layout.dshHome, layout.configSkills)))
 
     ipcMain.handle('app:openConfigDir', async () => {

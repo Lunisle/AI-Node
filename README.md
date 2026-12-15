@@ -93,26 +93,36 @@ npm run dev       # 只起 Vite 渲染层
 打包（可选，需要 `vendor/` 齐全）：
 
 ```powershell
-npm run pack:dir   # 免安装目录版 -> release/
-npm run pack:win   # NSIS 安装包 -> release/
+npm run pack:shell # 只打壳安装包（不含 AI 运行时）-> release2/
+npm run pack:ai    # AI 组件包 Ainote-AI-Pack-0.2.0.7z（7z 级别 3）-> release2/
+npm run pack:win   # 双包一起打：先 pack:shell 再 pack:ai
 ```
 
-### 4. 安装与卸载（安装包）
+### 4. 安装与卸载（双包：壳安装包 + AI 组件包）
 
-`npm run pack:win` 会生成 `release\模块化AI笔记助手 Setup 0.2.0.exe`（约 455 MB，已包含 DSH 运行时与 Node；`release/` 不入库）。安装步骤：
+`npm run pack:win` 在 `release2\` 生成两个产物（`release2/` 不入库）：
+
+- `模块化AI笔记助手 Setup 0.2.0.exe`：只含壳（Electron + 界面代码，约 120–150 MB），装完即可打开界面；
+- `Ainote-AI-Pack-0.2.0.7z`：AI 组件包（DSH 运行时与 Node，级别 3 压缩，约 320–350 MB）。
+
+安装步骤：
 
 1. 双击 `模块化AI笔记助手 Setup 0.2.0.exe`。
 2. 在安装向导中选择安装目录（默认在用户目录 `%LOCALAPPDATA%\Programs\模块化AI笔记助手`，可点“浏览”改成任意路径，例如 `D:\Apps\AI-Node`）；勾选是否创建桌面快捷方式后继续。
-3. 安装完成后从桌面/开始菜单启动。首次运行会在 `%APPDATA%\ainote-rebuild` 自动生成配置目录（`config\`、`dsh-home\`、`settings.json` 等），**配置文件不包含在安装包里**：换机器或重装时如需保留个人提示词、人设、工作区和登录态，手动拷贝该目录即可。
-4. 静默安装（适合脚本部署，`/D=` 必须是最后一个参数，路径不要加引号）：
+3. 把 `Ainote-AI-Pack-0.2.0.7z` 放到安装包同目录（或任意位置），打开壳后右侧 AI 区会提示“尚未安装 AI 组件”：
+   - 若组件包与程序/下载目录同在，界面会检测到并显示“安装 AI 组件”，点一下即可；
+   - 否则点“安装 AI 组件”手动选择 `.7z` 文件。
+   壳会把组件包解压到 `%APPDATA%\ainote-rebuild\ai-runtime\vendor\{dsh,node}`（约 1–4 分钟），完成后自动重启 AI 服务。AI 区启动成功后右上角显示“AI 助手 已连接”，首次使用需在 DSH 页面内登录账号或配置 API Key。
+4. 首次运行会在 `%APPDATA%\ainote-rebuild` 自动生成配置目录（`config\`、`dsh-home\` 等），**配置文件与 AI 运行时都不包含在壳安装包里**：换机器或重装时如需保留个人提示词、人设、工作区和登录态，手动拷贝该目录即可。
+5. 静默安装（适合脚本部署，`/D=` 必须是最后一个参数，路径不要加引号）：
 
    ```powershell
    "模块化AI笔记助手 Setup 0.2.0.exe" /S /D=D:\Apps\AI-Node
    ```
 
-5. 卸载：开始菜单/系统“应用和功能”中卸载，或运行安装目录下的 `Uninstall 模块化AI笔记助手.exe`；卸载不会删除 `%APPDATA%\ainote-rebuild` 里的用户配置。
+6. 卸载：开始菜单/系统“应用和功能”中卸载，或运行安装目录下的 `Uninstall 模块化AI笔记助手.exe`；卸载不会删除 `%APPDATA%\ainote-rebuild` 里的用户配置与 AI 运行时。
 
-说明：安装包内 `resources\vendor\dsh` 约 10.6 万个文件，首次安装解压可能需要几分钟，属正常现象。安装包未做代码签名，Windows 可能提示“未知发布者”。
+说明：AI 组件包含约 10.6 万个文件，首次解压可能需要几分钟，属正常现象。安装包未做代码签名，Windows 可能提示“未知发布者”。
 
 ## 三、功能验证
 

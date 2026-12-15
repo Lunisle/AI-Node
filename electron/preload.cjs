@@ -38,6 +38,9 @@ const dsh = {
   stop: () => ipcRenderer.invoke('dsh:stop'),
   state: () => ipcRenderer.invoke('dsh:state'),
   skills: () => ipcRenderer.invoke('dsh:skills'),
+  runtime: () => ipcRenderer.invoke('dsh:runtime'),
+  pickPack: () => ipcRenderer.invoke('dsh:pickPack'),
+  installPack: (path) => ipcRenderer.invoke('dsh:installPack', { path }),
   onStatus: (callback) => listen('dsh:status', callback),
 }
 

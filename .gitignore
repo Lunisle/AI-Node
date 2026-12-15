@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+release2/
 vendor/
 temp/
 main-error.log

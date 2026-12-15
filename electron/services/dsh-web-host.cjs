@@ -11,34 +11,11 @@ const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const net = require('node:net')
 const path = require('node:path')
-
-// 开发态：项目根目录；打包后：resources/（afterPack 把 vendor 复制到这里）。
-function appRoot() {
-  try {
-    const { app } = require('electron')
-    if (app?.isPackaged) return process.resourcesPath
-  } catch {
-    // 非 Electron 环境下按源码目录算
-  }
-  return path.join(__dirname, '..', '..')
-}
-
-const VENDOR_NODE = path.join(appRoot(), 'vendor', 'node', 'node.exe')
-const VENDOR_DSH = path.join(appRoot(), 'vendor', 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js')
+const { resolveRuntime } = require('./ai-runtime.cjs')
 
 function startDir(settingsRef) {
   const dir = settingsRef?.get?.().workspace
   return dir && fs.existsSync(dir) ? dir : process.cwd()
-}
-
-function nodeBinary() {
-  if (process.env.AINOTE_NODE) return process.env.AINOTE_NODE
-  return fs.existsSync(VENDOR_NODE) ? VENDOR_NODE : process.execPath
-}
-
-function dshEntry() {
-  if (process.env.AINOTE_DSH) return process.env.AINOTE_DSH
-  return VENDOR_DSH
 }
 
 function delay(ms) {
@@ -66,11 +43,12 @@ function probe(port) {
 }
 
 class DshWebHost {
-  constructor({ settings, envHome }) {
+  constructor({ settings, envHome, userData }) {
     this.settings = settings
     this.envHome = envHome
+    this.userData = userData
     this.child = null
-    this.status = { state: 'stopped', url: '', message: '' }
+    this.status = { state: 'stopped', url: '', message: '', code: '' }
     this.listeners = new Set()
     this.ready = null
   }
@@ -103,16 +81,22 @@ class DshWebHost {
 
   async spawnAndWait() {
     try {
-      this.emit({ state: 'starting', message: '正在启动 AI 服务', url: '' })
-      const entry = dshEntry()
-      if (!fs.existsSync(entry)) throw new Error(`找不到 DSH：${entry}`)
+      this.emit({ state: 'starting', message: '正在启动 AI 服务', url: '', code: '' })
+      const runtime = resolveRuntime(this.userData)
+      const entry = process.env.AINOTE_DSH || runtime.dsh
+      if (!entry || !fs.existsSync(entry)) {
+        const error = new Error('未找到 AI 组件（DSH 运行时），请先安装 AI 组件包')
+        error.reason = 'AI_MISSING'
+        throw error
+      }
+      const node = process.env.AINOTE_NODE || (runtime.node && fs.existsSync(runtime.node) ? runtime.node : '')
       const env = {
         ...process.env,
         DSH_HOME: this.envHome,
         AINOTE_APP: '1',
       }
       if (!env.ELECTRON_RUN_AS_NODE) env.ELECTRON_RUN_AS_NODE = '1'
-      this.child = spawn(nodeBinary(), [entry, 'web', '--port', '0', '--no-open'], {
+      this.child = spawn(node || process.execPath, [entry, 'web', '--port', '0', '--no-open'], {
         cwd: startDir(this.settings),
         env,
         windowsHide: true,
@@ -127,14 +111,14 @@ class DshWebHost {
       this.child.once('exit', (code) => {
         const wasReady = this.status.state === 'ready'
         this.child = null
-        if (wasReady) this.emit({ state: 'failed', message: `AI 服务已退出（代码 ${code}）`, url: '' })
-        else this.emit({ state: 'failed', message: stderr.trim().split('\n').pop() || `AI 服务启动失败（代码 ${code}）`, url: '' })
+        if (wasReady) this.emit({ state: 'failed', message: `AI 服务已退出（代码 ${code}）`, url: '', code: '' })
+        else this.emit({ state: 'failed', message: stderr.trim().split('\n').pop() || `AI 服务启动失败（代码 ${code}）`, url: '', code: '' })
       })
 
       for (let i = 0; i < 100; i += 1) {
         await delay(150)
         if (this.status.url && (await probe(new URL(this.status.url).port))) {
-          this.emit({ state: 'ready', message: 'AI 服务已就绪' })
+          this.emit({ state: 'ready', message: 'AI 服务已就绪', code: '' })
           return this.status
         }
         if (!this.child) throw new Error('AI 服务在就绪前退出')
@@ -142,7 +126,7 @@ class DshWebHost {
       throw new Error('AI 服务启动超时')
     } catch (error) {
       this.child = null
-      this.emit({ state: 'failed', message: error.message || String(error), url: '' })
+      this.emit({ state: 'failed', message: error.message || String(error), url: '', code: error?.reason || '' })
       throw error
     }
   }
@@ -154,7 +138,7 @@ class DshWebHost {
 
   stop() {
     if (!this.child) {
-      this.emit({ state: 'stopped', url: '', message: '' })
+      this.emit({ state: 'stopped', url: '', message: '', code: '' })
       return
     }
     const child = this.child
@@ -162,7 +146,7 @@ class DshWebHost {
     try {
       child.kill()
     } finally {
-      this.emit({ state: 'stopped', url: '', message: '' })
+      this.emit({ state: 'stopped', url: '', message: '', code: '' })
     }
   }
 
