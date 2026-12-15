@@ -1,0 +1,540 @@
+/* 导航条四入口、提示词区、作业抽屉。 */
+
+.activity-rail .rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.activity-rail .rail-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* 点亮但收起：保留底色提示，图标略淡，提醒"这块还在，只是收起来了" */
+.rail-button.is-collapsed.is-active {
+  background: #dce7ff;
+  color: var(--blue);
+}
+
+.rail-button.is-active {
+  background: var(--blue);
+  color: #fff;
+}
+
+.workspace-layout.is-tree-hidden .explorer-panel,
+.workspace-layout.is-tree-hidden .explorer-gutter,
+.workspace-layout.is-ai-hidden .right-host,
+.workspace-layout.is-ai-hidden .right-gutter {
+  display: none;
+}
+
+.workspace-layout.is-ai-max .explorer-panel,
+.workspace-layout.is-ai-max .explorer-gutter,
+.workspace-layout.is-ai-max .center-host,
+.workspace-layout.is-ai-max .right-gutter {
+  display: none;
+}
+
+/* 最大化时按钮保持可点、常亮，点一次即退出最大化。 */
+.icon-button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.workspace-layout.is-compact .explorer-panel,
+.workspace-layout.is-compact .explorer-gutter,
+.workspace-layout.is-compact .right-host,
+.workspace-layout.is-compact .right-gutter {
+  display: none;
+}
+
+.prompt-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 24px 32px;
+  background: var(--panel);
+  container-type: inline-size;
+  box-sizing: border-box;
+}
+
+.prompt-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto 22px;
+}
+
+.prompt-heading h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.prompt-heading .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.prompt-heading .button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.prompt-list {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 880px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.prompt-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.prompt-card-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.prompt-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--heading-text, #1f2430);
+}
+
+.prompt-card-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prompt-card-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 窄宽度：标题一行，按钮换到第二行，不显示简介 */
+@container (max-width: 380px) {
+  .prompt-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .prompt-card-summary {
+    display: none;
+  }
+
+  .prompt-card-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
+
+/* 模板弹窗：与设置弹窗同尺寸（沿用 .settings-dialog） */
+.prompt-dialog-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 28px 14px;
+}
+
+.prompt-rows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  flex: none;
+}
+
+.prompt-row.is-fixed {
+  background: #f1f4f9;
+}
+
+.prompt-row.is-fill {
+  background: #e8f1ff;
+}
+
+.prompt-row-index {
+  flex: none;
+  width: 26px;
+  padding-top: 0;
+  text-align: center;
+  font-size: 16px;
+  color: #66758f;
+  user-select: none;
+}
+
+.prompt-row-text {
+  flex: 1;
+  min-width: 0;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #d5dbe5;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  color: #1f2937;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  resize: none;
+  outline: none;
+}
+
+.prompt-row-text:focus {
+  border-color: var(--blue, #1553f6);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.prompt-row-text.is-readonly {
+  cursor: default;
+  color: #334155;
+}
+
+.prompt-row-text.is-readonly:focus {
+  border-color: transparent;
+  background: transparent;
+}
+
+.prompt-row-tools {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding-top: 0;
+}
+
+.prompt-row-tool {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c9d3e2;
+  border-radius: 50%;
+  background: #fff;
+  color: #4b5b74;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.prompt-row-tool:hover {
+  border-color: var(--blue, #1553f6);
+  color: var(--blue, #1553f6);
+  background: #fff;
+}
+
+.prompt-title-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid #d5dbe5;
+  border-radius: 0;
+  background: transparent;
+  color: #1f2937;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  outline: none;
+}
+
+.prompt-title-input:focus {
+  border-bottom-color: var(--blue, #1553f6);
+}
+
+.prompt-edit-footer .prompt-add-group {
+  display: flex;
+  gap: 8px;
+  margin-right: auto;
+}
+
+/* 填写弹窗：只有文字和填写框 */
+.prompt-fill-body {
+  padding: 22px 28px 14px;
+}
+
+.prompt-fill-flow {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 2px;
+}
+
+.prompt-fill-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #1f2937;
+}
+
+.prompt-fill-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d5dbe5;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  flex: none;
+}
+
+.prompt-file-note {
+  margin: 0 0 8px;
+}
+
+.prompt-fill-input::placeholder {
+  color: #9aa6b8;
+}
+
+.prompt-fill-input:focus {
+  border-color: var(--blue, #1553f6);
+}
+
+/* 带文件选择器的填写框：输入框与选中文件芯片共用外框 */
+.prompt-fill-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid #d5dbe5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.prompt-fill-field:focus-within {
+  border-color: var(--blue, #1553f6);
+}
+
+.prompt-fill-field .prompt-fill-input {
+  flex: 1;
+  width: auto;
+  min-width: 120px;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  outline: none;
+}
+
+.prompt-fill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.prompt-fill-chips[hidden] {
+  display: none;
+}
+
+.prompt-fill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 6px;
+  background: #eef4ff;
+  color: #1d4ed8;
+  font-size: 12.5px;
+  max-width: 100%;
+}
+
+.prompt-fill-chip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.prompt-fill-chip-name {
+  min-width: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-fill-chip-remove {
+  flex: none;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.prompt-fill-pick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #667590;
+  cursor: pointer;
+}
+
+.prompt-fill-pick:hover {
+  background: #eef4ff;
+  color: #1d4ed8;
+}
+
+.prompt-fill-pick svg {
+  width: 16px;
+  height: 16px;
+}
+
+.assignment-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 380px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: -12px 0 32px rgba(23, 39, 77, 0.10);
+  z-index: 20;
+}
+
+.drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-heading h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+}
+
+.drawer-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.drawer-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+
+.drawer-item:hover {
+  background: var(--hover);
+}
+
+.workspace-layout {
+  position: relative;
+}
+
+/* 作业是独立页面：顶掉文件树、编辑区、AI 区，由它铺满 */
+.workspace-layout.is-page-assignments > .explorer-panel,
+.workspace-layout.is-page-assignments > .panel-gutter,
+.workspace-layout.is-page-assignments > .center-host,
+.workspace-layout.is-page-assignments > .right-host { display: none; }
+
+.workspace-layout.is-page-assignments > .assignment-drawer {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  inset: auto;
+  width: auto;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+  grid-column: 1 / -1;
+}

@@ -1,0 +1,25 @@
+{
+  "title": "出练习题",
+  "modules": [
+    {
+      "type": "fixed",
+      "text": "围绕下面的主题和数量出练习题，题型混合选择题与简答题，附答案与解析。"
+    },
+    {
+      "type": "fixed",
+      "text": "主题："
+    },
+    {
+      "type": "fill",
+      "text": "请输入主题"
+    },
+    {
+      "type": "fixed",
+      "text": "数量："
+    },
+    {
+      "type": "fill",
+      "text": "例如 5"
+    }
+  ]
+}

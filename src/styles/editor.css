@@ -1,0 +1,620 @@
+/* 缂栬緫鍖哄涓伙細椤堕儴宸ュ叿鏍忋€丆odeMirror 瑙嗗浘銆佸簳閮ㄧ姸鎬?*/
+.editor-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+}
+
+.editor-toolbar {
+  flex: none;
+  /* 涓よ鍥哄畾鏍呮牸锛氱涓€琛屾爣棰?宸ュ叿锛岀浜岃鐩稿璺緞锛涙暣鏉℃案杩?55px锛屼笉琚唴瀹规拺鐮?*/
+  display: grid;
+  grid-template-rows: 36px 19px;
+  height: var(--heading-height);
+  min-height: var(--heading-height);
+  padding: 0;
+  background: #fff;
+  border-bottom: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* 绗竴琛岋細鏂囦欢鍚?脳锛堝乏锛変笌宸ュ叿鏉★紙鍙筹級鍚屼竴琛岋紱绗簩琛屾暣琛屾槸鐩稿璺緞 */
+.editor-headline {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* 涓嶇敤 padding-top锛氫笂涓嬬暀鐧借瀵圭О锛屽伐鍏锋潯鎵嶆槸鐪熸鐨勫瀭鐩村眳涓?*/
+  padding: 0 6px 0 0;
+  min-width: 0;
+}
+
+.editor-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  /* 鍘绘帀鍦嗚涓庝笂涓嬬暀鐧斤細鑹插潡閾烘弧绗竴琛岋紝鍜岀浜岃鐏版潯涓ヤ笣鍚堢紳 */
+  align-self: stretch;
+  padding: 0 12px;
+  border-radius: 0;
+  background: #eef1f6;
+}
+
+.editor-dirty {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.editor-filename {
+  margin: 0;
+  min-width: 0;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #10192b;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.editor-filemeta {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  padding: 0 14px 0 12px;
+  /* 绗簩琛屾暣琛屾祬鐏板簳锛堥渶姹傞噷璇寸殑鈥滆儗鏅鑹蹭负娴呯伆鈥濓級 */
+  background: #f0f3f7;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #6b7789;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.editor-close {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #8d99ab;
+}
+
+.editor-close:hover {
+  background: #eef1f5;
+  color: #344054;
+}
+
+.editor-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* 缁濆瀹氫綅閽夊湪绗竴琛岋細涓?3px銆侀珮 30px锛屼笉鍙備笌浠讳綍 flex/grid 鎷変几锛?     涓?55px 鐨勬爣棰樻爮楂樺害鏃犲叧锛涗笅娌胯窛绗竴琛屽簳閮?3px锛屼笉浼氳鐏版潯鍘嬩綇 */
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  height: 30px;
+  padding: 0 4px 0 10px;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.editor-action,
+.editor-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #667590;
+  cursor: pointer;
+}
+
+.editor-action .icon,
+.editor-close .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.editor-action:hover:not(:disabled),
+.editor-close:hover {
+  background: #f2f5f9;
+  color: #344054;
+}
+
+.editor-action.is-active {
+  background: var(--blue-tint);
+  color: var(--blue);
+}
+
+.editor-action:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.editor-surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-surface .cm-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #fff;
+  color: #263244;
+  font-size: 13px;
+}
+
+.editor-surface .cm-scroller {
+  font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+  line-height: 1.7;
+}
+
+.editor-surface .cm-content {
+  padding: 16px 18px 40px;
+  caret-color: var(--blue);
+}
+
+.editor-surface .cm-gutters {
+  background: #fafbfd;
+  border-right: 1px solid #eef1f5;
+  color: #98a2b3;
+}
+
+.editor-surface .cm-activeLine {
+  background: #f7f9fc;
+}
+
+.editor-surface .cm-activeLineGutter {
+  background: #f0f4fa;
+}
+
+.editor-surface .cm-selectionBackground,
+.editor-surface .cm-content ::selection {
+  background: #dbe8ff !important;
+}
+
+.editor-surface .cm-cursor {
+  border-left-color: var(--blue);
+}
+
+.editor-pane.is-readonly .editor-surface .cm-content {
+  background: #fbfcfe;
+}
+
+/* Markdown 棰勮 */
+
+.editor-surface.is-previewing .cm-editor {
+  display: none !important;
+}
+
+.md-preview-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.md-preview-wrap[hidden] {
+  display: none !important;
+}
+
+.md-toc {
+  flex: 0 0 200px;
+  overflow: auto;
+  padding: 16px 8px 24px;
+  border-right: 1px solid #e7ebf0;
+  background: #fbfcfe;
+}
+
+.md-toc[hidden] {
+  display: none !important;
+}
+
+.md-toc-title {
+  margin: 0 8px 8px;
+  color: var(--muted-2);
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.md-toc-item {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #44526a;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+  padding: 4px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.md-toc-item:hover {
+  background: #eef3fb;
+}
+
+.md-toc-item.is-active {
+  background: #e6efff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.md-toc-item[data-level="1"] {
+  color: #1b2536;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .md-toc {
+    flex-basis: 160px;
+  }
+}
+
+@media (max-width: 720px) {
+  .md-toc {
+    display: none;
+  }
+}
+
+.md-preview {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+  padding: 22px 28px 60px;
+  color: #263244;
+  font-size: 14px;
+  line-height: 1.8;
+  word-break: break-word;
+}
+
+.md-preview > :first-child {
+  margin-top: 0;
+}
+
+.md-preview h1,
+.md-preview h2,
+.md-preview h3,
+.md-preview h4,
+.md-preview h5,
+.md-preview h6 {
+  margin: 1.4em 0 .6em;
+  color: #1b2536;
+  line-height: 1.35;
+  font-weight: 650;
+}
+
+.md-preview h1 {
+  font-size: 24px;
+  padding-bottom: .3em;
+  border-bottom: 1px solid #e7ebf0;
+}
+
+.md-preview h2 {
+  font-size: 19px;
+  padding-bottom: .25em;
+  border-bottom: 1px solid #eef1f5;
+}
+
+.md-preview h3 {
+  font-size: 16px;
+}
+
+.md-preview h4,
+.md-preview h5,
+.md-preview h6 {
+  font-size: 14px;
+}
+
+.md-preview p {
+  margin: .7em 0;
+}
+
+.md-preview a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.md-preview a:hover {
+  text-decoration: underline;
+}
+
+.md-preview strong {
+  font-weight: 650;
+}
+
+.md-preview code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f2f5f9;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: .92em;
+}
+
+.md-preview pre.md-code {
+  margin: 1em 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #f7f9fc;
+  border: 1px solid #e9eef5;
+  overflow: auto;
+}
+
+.md-preview pre.md-code code {
+  padding: 0;
+  background: none;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.md-preview blockquote {
+  margin: 1em 0;
+  padding: .2em 0 .2em 14px;
+  border-left: 3px solid #cfd9e6;
+  color: #5b6b80;
+  background: #fafbfd;
+}
+
+.md-preview ul.md-list,
+.md-preview ol.md-list {
+  margin: .6em 0;
+  padding-left: 1.6em;
+}
+
+.md-preview li {
+  margin: .25em 0;
+}
+
+.md-preview li.md-task {
+  list-style: none;
+  margin-left: -1.2em;
+}
+
+.md-preview li.md-task.is-checked {
+  color: #74839a;
+}
+
+.md-preview .md-task-box {
+  margin-right: 6px;
+  color: var(--blue);
+}
+
+.md-preview table.md-table {
+  margin: 1em 0;
+  border-collapse: collapse;
+  font-size: 13px;
+  width: 100%;
+}
+
+.md-preview table.md-table th,
+.md-preview table.md-table td {
+  padding: 7px 10px;
+  border: 1px solid #e5eaf2;
+  text-align: left;
+  vertical-align: top;
+}
+
+.md-preview table.md-table th {
+  background: #f5f8fc;
+  font-weight: 600;
+}
+
+.md-preview hr {
+  margin: 1.6em 0;
+  border: none;
+  border-top: 1px solid #e7ebf0;
+}
+
+.md-preview .md-image {
+  color: #6b7a90;
+  font-size: 13px;
+}
+
+.md-preview .md-empty {
+  color: var(--muted-2);
+}
+
+.editor-status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 26px;
+  padding: 0 14px;
+  border-top: 1px solid #eef1f5;
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.editor-status span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1180px) {
+  .editor-filename {
+    max-width: 180px;
+  }
+}
+
+/* 绐勫搴︼細宸ュ叿鏉℃暣浣撴敹杩涖€屾洿澶氥€嶈彍鍗曪紝鏂囦欢鍚嶆埅鏂紝椤舵爮涓嶈鎾戠牬 */
+.editor-overflow {
+  display: none;
+}
+
+.editor-toolbar.is-compact .editor-actions {
+  display: none;
+}
+
+.editor-toolbar.is-compact .editor-overflow {
+  display: grid;
+}
+
+.editor-menu {
+  position: absolute;
+  top: 34px;
+  right: 8px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 152px;
+  padding: 4px;
+  border: 1px solid #e3e8f0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.14);
+}
+
+.editor-menu[hidden] {
+  display: none;
+}
+
+.editor-menu-item {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-menu-item:hover:not(:disabled) {
+  background: #f1f4f9;
+}
+
+.editor-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.editor-menu-item.is-on {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* 缂栬緫鍖烘帓鐗堬細濮嬬粓宸﹀榻愩€侀摵婊″彲鐢ㄥ搴︼紱鍏虫崲琛屾椂闀胯鍚戝彸婧㈠嚭骞跺嚭妯悜婊氬姩鏉?*/
+.editor-surface { overflow: hidden; }
+.md-preview-wrap { overflow: auto; }
+.md-preview { width: 100%; max-width: none; margin: 0; }
+/* 缂栬緫鍖猴細濮嬬粓宸﹀榻愶紱閾烘弧鍙敤瀹藉害锛涙崲琛屽紑鏃舵棤妯悜婊氬姩锛屽叧鏃跺悜鍙虫孩鍑哄彲妯悜婊氬姩 */
+.md-preview-wrap { overflow: auto; }
+.md-preview { width: 100%; max-width: none; margin: 0; }
+
+/* 棰勮閾烘弧锛屼笉璁惧搴︿笂闄?*/
+.md-preview { width: 100%; max-width: none; margin: 0; }
+
+/* 编辑区宿主与模块化编辑器 */
+.editor-host { display: flex; flex-direction: column; min-height: 0; height: 100%; width: 100%; }
+.editor-host > .editor-pane { flex: 1; min-height: 0; }
+.editor-unsupported { margin: auto; text-align: center; color: var(--muted, #6b7789); padding: 40px; }
+.editor-unsupported h3 { margin: 0 0 8px; color: var(--text, #1f2937); font-size: 16px; }
+.editor-surface .cm-editor { font-size: var(--editor-font-size, 13px); }
+.md-preview-wrap { font-size: var(--editor-font-size, 14px); }
+/* 深色主题：编辑区外壳、CodeMirror 内核、Markdown 预览一起换色 */
+.editor-pane.editor-theme-dark .editor-toolbar { background: #1b1f26; border-bottom-color: #2c313a; }
+.editor-pane.editor-theme-dark .editor-title { background: #252b34; }
+.editor-pane.editor-theme-dark .editor-filename { color: #e6edf7; }
+.editor-pane.editor-theme-dark .editor-filemeta { background: #1b1f26; color: #8d99ab; }
+.editor-pane.editor-theme-dark .editor-action { color: #9aa7b8; }
+.editor-pane.editor-theme-dark .editor-action:hover { background: #252b34; color: #e6edf7; }
+.editor-pane.editor-theme-dark .editor-action.is-on,
+.editor-pane.editor-theme-dark .editor-action.is-active { background: #223a5e; color: #8ab4ff; }
+.editor-pane.editor-theme-dark .editor-close:hover { background: #252b34; color: #e6edf7; }
+.editor-pane.editor-theme-dark .editor-status { background: #1b1f26; border-top-color: #2c313a; color: #7f8c9f; }
+
+.editor-pane.editor-theme-dark .editor-surface { background: #1f2329; color: #d7dce5; }
+.editor-pane.editor-theme-dark .cm-editor { background: #1f2329; color: #d7dce5; }
+.editor-pane.editor-theme-dark .cm-content { color: #d7dce5; caret-color: #e6edf7; }
+.editor-pane.editor-theme-dark .cm-gutters { background: #1f2329; color: #77808f; border-color: #2c313a; }
+.editor-pane.editor-theme-dark .cm-activeLine { background: #262c35; }
+.editor-pane.editor-theme-dark .cm-activeLineGutter { background: #262c35; color: #a6b1c2; }
+.editor-pane.editor-theme-dark .cm-selectionBackground,
+.editor-pane.editor-theme-dark .cm-content ::selection { background: #31507f !important; }
+.editor-pane.editor-theme-dark .cm-cursor { border-left-color: #e6edf7; }
+.editor-pane.editor-theme-dark .cm-foldGutter span { color: #77808f; }
+.editor-pane.editor-theme-dark .cm-search { background: #252b34; color: #d7dce5; border-color: #2c313a; }
+.editor-pane.editor-theme-dark .cm-search input,
+.editor-pane.editor-theme-dark .cm-search button { background: #1b1f26; color: #d7dce5; border-color: #3a4350; }
+.editor-pane.editor-theme-dark .cm-searchMatch { background: #4a3b1a; }
+.editor-pane.editor-theme-dark .cm-searchMatch.cm-searchMatch-selected { background: #5c4a1f; }
+
+.editor-pane.editor-theme-dark .md-preview-wrap { background: #1f2329; }
+.editor-pane.editor-theme-dark .md-preview { background: #1f2329; color: #cfd6e2; }
+.editor-pane.editor-theme-dark .md-preview h1,
+.editor-pane.editor-theme-dark .md-preview h2,
+.editor-pane.editor-theme-dark .md-preview h3,
+.editor-pane.editor-theme-dark .md-preview h4,
+.editor-pane.editor-theme-dark .md-preview h5,
+.editor-pane.editor-theme-dark .md-preview h6 { color: #eef2f8; border-bottom-color: #333b47; }
+.editor-pane.editor-theme-dark .md-preview a { color: #7aa7ff; }
+.editor-pane.editor-theme-dark .md-preview code { background: #2a3039; color: #f0c37a; }
+.editor-pane.editor-theme-dark .md-preview pre.md-code { background: #262b33; border-color: #343b46; color: #d7dce5; }
+.editor-pane.editor-theme-dark .md-preview pre.md-code code { color: #d7dce5; }
+.editor-pane.editor-theme-dark .md-preview blockquote { background: #252a32; border-left-color: #4a5568; color: #9aa7b8; }
+.editor-pane.editor-theme-dark .md-preview hr { border-top-color: #333b47; }
+.editor-pane.editor-theme-dark .md-preview table.md-table th,
+.editor-pane.editor-theme-dark .md-preview table.md-table td { border-color: #343b46; }
+.editor-pane.editor-theme-dark .md-preview table.md-table th { background: #2a3039; color: #e6edf7; }
+.editor-pane.editor-theme-dark .md-preview table.md-table td { background: #1f2329; }
+.editor-pane.editor-theme-dark .md-preview li.md-task.is-checked { color: #8b96a8; }
+.editor-pane.editor-theme-dark .md-preview .md-image { color: #9aa7b8; }
+.editor-pane.editor-theme-dark .md-preview .md-empty { color: #8b96a8; }
+.editor-pane.editor-theme-dark .md-toc { background: #1b1f26; border-right-color: #2c313a; color: #9aa7b8; }
+.editor-pane.editor-theme-dark .md-toc a { color: #9aa7b8; }
+.editor-pane.editor-theme-dark .md-toc a.is-active { color: #8ab4ff; background: #223a5e; }
+
+/* 设置 → 编辑区：编辑器列表 */
+.editor-manager { display: flex; flex-direction: column; gap: 10px; }
+.editor-list { display: flex; flex-direction: column; border: 1px solid var(--border-soft, #e3e8ef); border-radius: 10px; overflow: hidden; }
+.editor-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--panel, #fff); }
+.editor-row + .editor-row { border-top: 1px solid var(--border-soft, #e3e8ef); }
+.editor-row-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.editor-row-actions { display: flex; gap: 8px; flex: none; }
+.editor-settings-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 14px; }
+
+/* 设置 → 编辑区：编辑器介绍与格式列表（可滚动） */
+.editor-intro { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--border-soft, #e3e8ef); border-radius: 10px; background: var(--panel, #fff); }
+.editor-intro-desc { margin: 0 0 10px; font-size: 12px; line-height: 19px; color: var(--muted, #6b7789); }
+.editor-intro-label { display: inline-block; margin-bottom: 6px; font-size: 12px; color: var(--text, #1f2937); font-weight: 600; }
+.editor-type-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 96px; overflow-y: auto; padding-right: 4px; }
+.editor-type-chip { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #eef1f6; color: #4b5870; white-space: nowrap; }
+.editor-apply-row { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.editor-apply-row .button { flex: none; white-space: nowrap; }

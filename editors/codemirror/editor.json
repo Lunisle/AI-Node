@@ -1,0 +1,42 @@
+{
+  "id": "codemirror",
+  "name": "CodeMirror 6 编辑器",
+  "version": "1.0.0",
+  "description": "基于 CodeMirror 6 的通用文本编辑器。CodeMirror 6 是可扩展的代码编辑器内核：Markdown、TXT 以及常见纯文本/代码文件都以文本方式打开与编辑；不同语言的语法高亮、自动补全等能力通过对应的 language 扩展接入。",
+  "types": ["md", "markdown", "txt", "text", "json", "js", "mjs", "cjs", "ts", "tsx", "jsx", "css", "html", "yml", "yaml"],
+  "settings": [
+    {
+      "key": "fontSize",
+      "label": "字号",
+      "description": "编辑区源码与预览的基准字号",
+      "type": "select",
+      "default": 15,
+      "options": [13, 14, 15, 16, 17, 18, 20]
+    },
+    {
+      "key": "theme",
+      "label": "配色",
+      "description": "编辑区与预览的配色方案",
+      "type": "select",
+      "default": "light",
+      "options": [
+        { "value": "light", "label": "浅色" },
+        { "value": "dark", "label": "深色" }
+      ]
+    },
+    {
+      "key": "wrap",
+      "label": "自动换行",
+      "description": "长行自动折行；关闭后内容超出时出现横向滚动条",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "key": "previewByDefault",
+      "label": "打开即预览",
+      "description": "打开 Markdown 时先渲染，而不是先看源码",
+      "type": "toggle",
+      "default": true
+    }
+  ]
+}

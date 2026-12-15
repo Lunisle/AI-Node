@@ -1,0 +1,41 @@
+/* AI 面板只在壳里出现：heading 右侧动作 + DSH 网页宿主。 */
+
+.chat-panel .panel-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chat-host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.chat-host .chat-empty {
+  margin: auto;
+}
+
+.chat-host .chat-empty p {
+  white-space: normal;
+}
+
+.chat-host webview {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.setting-select {
+  min-width: 110px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f7f8fa;
+  color: var(--text);
+  font-size: 13px;
+}
