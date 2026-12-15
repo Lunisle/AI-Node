@@ -16,7 +16,9 @@ const { app, ipcMain } = require('electron')
  */
 
 const MARKER = '.seeded'
-const SEED_VERSION = '3'
+const SEED_VERSION = '4'
+// 旧版内置过这批模板；现在只保留用户改定的唯一内置模板 prompt_02.json。
+const LEGACY_BUILTIN_PROMPTS = ['prompt_01.json', 'prompt_03.json', 'prompt_04.json', 'prompt_05.json']
 const ID_PATTERN = /^prompt_\d{2,}$/
 const FILE_PATTERN = /^prompt_(\d+)\.json$/
 
@@ -128,6 +130,13 @@ function registerPromptsIpc(userDirArg) {
     }
     if (version === SEED_VERSION) return
     migrateLegacyFiles(userDir)
+    for (const name of LEGACY_BUILTIN_PROMPTS) {
+      try {
+        fs.rmSync(path.join(userDir, name), { force: true })
+      } catch {
+        // 清理旧内置模板失败不影响其余步骤
+      }
+    }
     let builtin = []
     try {
       builtin = fs.readdirSync(builtinDir).filter((name) => name.endsWith('.json'))

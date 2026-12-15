@@ -210,6 +210,24 @@ function prepareConfigLayout(userData) {
       // 建不了 junction 时设置页仍按配置目录读取
     }
   }
+  // 内置技能以 DSH 技能目录结构随包提供（electron/builtin/skills/<id>/SKILL.md），
+  // 首次运行复制进配置目录；已存在的同名技能不覆盖，用户可自行修改。
+  const builtinSkillsDir = path.join(__dirname, 'builtin', 'skills')
+  try {
+    for (const entry of fs.readdirSync(builtinSkillsDir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue
+      const from = path.join(builtinSkillsDir, entry.name)
+      const to = path.join(configSkills, entry.name)
+      if (fs.existsSync(to)) continue
+      try {
+        fs.cpSync(from, to, { recursive: true })
+      } catch {
+        // 单个内置技能复制失败不阻塞启动
+      }
+    }
+  } catch {
+    // 没有内置技能目录时忽略
+  }
   // 提示词与作业页数据也归到配置目录，旧位置存在时迁过来
   for (const name of ['prompts', 'assignments']) {
     const legacy = path.join(userData, name)
