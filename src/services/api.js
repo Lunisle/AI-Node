@@ -62,7 +62,7 @@ export const dsh = {
   skills: () => call('dsh', 'skills'),
   runtime: () => call('dsh', 'runtime'),
   pickPack: () => call('dsh', 'pickPack'),
-  installPack: (packPath) => call('dsh', 'installPack', { path: packPath }),
+  installPack: (packPath) => call('dsh', 'installPack', packPath),
   onStatus: (callback) => bridge().dsh.onStatus(callback),
 }
 
