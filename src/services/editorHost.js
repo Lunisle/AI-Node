@@ -21,6 +21,14 @@ async function fetchTable() {
   return editorsApi.list()
 }
 
+/** 取编辑器模块：随包内置的走 Vite 打包好的模块；配置目录里的自定义编辑器按 app:// 动态导入。 */
+async function loadModule(id) {
+  const key = Object.keys(modules).find((item) => moduleIdOf(item) === id)
+  if (key && typeof modules[key] === 'function') return modules[key]()
+  const url = new URL(`/editors/${encodeURIComponent(id)}/index.js`, location.origin).href
+  return import(/* @vite-ignore */ `${url}?v=${Date.now()}`)
+}
+
 export function createEditorHost(ctx) {
   const element = document.createElement('div')
   element.className = 'editor-host'
@@ -70,33 +78,52 @@ export function createEditorHost(ctx) {
     const type = String(file.format || '').toLowerCase()
     const id = current.mapping?.[type]
     const manifest = current.editors.find((item) => item.id === id)
-    const loader = modules[Object.keys(modules).find((key) => moduleIdOf(key) === id) || '']
-    if (!id || !manifest || typeof loader !== 'function') {
+    if (!id || !manifest) {
       showUnsupported(file)
       return true
     }
     const paramsKey = JSON.stringify(manifest.params || {})
-    if (!pane || paneId !== id || paneParams !== paramsKey || element.firstChild !== pane.element) {
-      if (!pane || paneId !== id || paneParams !== paramsKey) {
-        pane?.destroy?.()
-        const mod = await loader()
-        pane = mod.createEditor({
-          ...ctx,
-          editorParams: manifest.params || {},
-          // 编辑器里点了关闭：清空宿主状态，并让壳把文件状态收回到“未打开”。
-          onClose: () => {
-            paneDoc = null
-            ctx?.workspace?.closeFile?.()
-          },
-        })
-        paneId = id
-        paneParams = paramsKey
-        if (pane.subscribe) pane.subscribe(emit)
+    let pending = null
+    let target = pane
+    if (!pane || paneId !== id || paneParams !== paramsKey) {
+      let mod = null
+      try {
+        mod = await loadModule(id)
+      } catch {
+        mod = null
       }
-      element.replaceChildren(pane.element)
+      if (!mod || typeof mod.createEditor !== 'function') {
+        showUnsupported(file)
+        return true
+      }
+      let nextPane = null
+      nextPane = mod.createEditor({
+        ...ctx,
+        editorParams: manifest.params || {},
+        // 编辑器里点了关闭：清空宿主状态，并让壳把文件状态收回到“未打开”。
+        onClose: () => {
+          if (pane !== nextPane) return
+          paneDoc = null
+          ctx?.workspace?.closeFile?.()
+        },
+      })
+      pending = nextPane
+      target = nextPane
     }
-    const opened = await pane.open(file)
-    if (!opened) return false
+    const opened = await target.open(file)
+    if (!opened) {
+      // 打开失败：新编辑器直接丢弃，旧编辑器和旧文档保持原样
+      if (pending) pending.destroy?.()
+      return false
+    }
+    if (pending) {
+      pane?.destroy?.()
+      pane = pending
+      paneId = id
+      paneParams = paramsKey
+      if (pane.subscribe) pane.subscribe(emit)
+    }
+    if (element.firstChild !== pane.element) element.replaceChildren(pane.element)
     paneDoc = pane.getDoc ? pane.getDoc() : null
     emit()
     return true

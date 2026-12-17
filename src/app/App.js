@@ -300,6 +300,12 @@ export function mountApp(root) {
       prompts: home && centerMode === 'prompts',
       assignments: !home,
     })
+    rail.setExpanded?.({
+      explorer: home && showTree,
+      ai: home && showAi,
+      prompts: home && centerMode === 'prompts',
+      assignments: !home,
+    })
     saveLayout({ explorer: windows.explorer, chat: windows.chat, center: view.center })
   }
 
@@ -384,7 +390,12 @@ export function mountApp(root) {
     }
     if (!file?.path || !ctx.editor) return
     const opened = await ctx.editor.open(file)
-    if (!opened) return
+    if (!opened) {
+      // 打开失败（读盘失败/不支持等）：树上的选中恢复到当前真正打开的文件
+      const currentDoc = ctx.editor.getDoc?.()
+      explorer.setSelected(currentDoc?.path || null)
+      return
+    }
     const doc = ctx.editor.getDoc()
     explorer.setSelected(doc.path)
     // 打开的是文件（.md 等）而不是文件夹：提示词区让位，切回编辑区显示该文件。

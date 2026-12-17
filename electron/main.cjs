@@ -41,6 +41,7 @@ let workspaceService = null
 let dshHost = null
 let settings = null
 let editors = null
+let editorsRoot = ''
 
 // 主进程异常时把堆栈落到文件，便于排查（Electron 默认弹窗会挡住日志）。
 function logFatal(error) {
@@ -63,6 +64,23 @@ function registerAppProtocol() {
     const url = new URL(request.url)
     let pathname = decodeURIComponent(url.pathname)
     if (pathname === '/' || pathname === '') pathname = '/index.html'
+    // 配置目录里的编辑器模块（自定义编辑器可按 app://local/editors/<id>/index.js 动态导入）
+    if (pathname.startsWith('/editors/') && editorsRoot) {
+      const rel = pathname.slice('/editors/'.length)
+      const target = path.normalize(path.join(editorsRoot, rel))
+      const prefix = editorsRoot.endsWith(path.sep) ? editorsRoot : editorsRoot + path.sep
+      if (target !== editorsRoot && target.startsWith(prefix)) {
+        const ext = path.extname(target).toLowerCase()
+        const mime = ext === '.js' || ext === '.mjs'
+          ? 'text/javascript'
+          : ext === '.json' ? 'application/json' : ext === '.css' ? 'text/css' : 'application/octet-stream'
+        try {
+          return new Response(fs.readFileSync(target), { headers: { 'content-type': mime } })
+        } catch {
+          return new Response('Not found', { status: 404 })
+        }
+      }
+    }
     const filePath = path.normalize(path.join(DIST, pathname))
     const prefix = DIST.endsWith(path.sep) ? DIST : DIST + path.sep
     if (filePath !== DIST && !filePath.startsWith(prefix)) {
@@ -165,8 +183,10 @@ function prepareConfigLayout(userData) {
   const configDir = path.join(userData, 'config')
   const dshHome = path.join(userData, 'dsh-home')
   const configSkills = path.join(configDir, 'skills')
+  const configEditors = path.join(configDir, 'editors')
   fs.mkdirSync(configDir, { recursive: true })
   fs.mkdirSync(configSkills, { recursive: true })
+  fs.mkdirSync(configEditors, { recursive: true })
   for (const name of ['settings.json', 'editors.json']) {
     const legacy = path.join(userData, name)
     const target = path.join(configDir, name)
@@ -249,7 +269,24 @@ function prepareConfigLayout(userData) {
       // 内置文件缺失时由调用方兜底
     }
   }
-  return { configDir, dshHome, configSkills, initPromptFile }
+  // 内置编辑器：首次运行复制进配置目录的 editors/，之后由用户管理（启用/停用/移除/自定义）。
+  // 复制过一次后写标记，用户删除某个编辑器后不会在下次启动时被复活。
+  const editorsSeedMarker = path.join(configEditors, '.seeded')
+  if (!fs.existsSync(editorsSeedMarker)) {
+    try {
+      const source = path.join(app.getAppPath(), 'editors')
+      for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+        if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+        const to = path.join(configEditors, entry.name)
+        if (fs.existsSync(to)) continue
+        fs.cpSync(path.join(source, entry.name), to, { recursive: true })
+      }
+      fs.writeFileSync(editorsSeedMarker, '1', 'utf8')
+    } catch {
+      // 没有内置编辑器源码时忽略，编辑器表为空
+    }
+  }
+  return { configDir, dshHome, configSkills, configEditors, initPromptFile }
 }
 
 const gotLock = app.requestSingleInstanceLock()
@@ -268,9 +305,10 @@ if (!gotLock) {
     registerAppProtocol()
 
     const layout = prepareConfigLayout(app.getPath('userData'))
+    editorsRoot = layout.configEditors
     settings = new Settings(path.join(layout.configDir, 'settings.json'))
     editors = new Editors({
-      dir: path.join(app.getAppPath(), 'editors'),
+      dir: layout.configEditors,
       stateFile: path.join(layout.configDir, 'editors.json'),
     })
     ipcMain.handle('editors:list', async () => ok(editors.list()))
@@ -444,9 +482,15 @@ if (!gotLock) {
     ipcMain.handle('dsh:installPack', async (_event, payload) => {
       try {
         const userData = app.getPath('userData')
-        const chosen = typeof payload?.path === 'string' && payload.path
-          ? payload.path
-          : (findPackCandidates(userData)[0]?.path || '')
+        // 兼容三种传参：纯路径字符串、{ path }，以及旧版双重包装 { path: { path } }
+        const raw = typeof payload === 'string'
+          ? payload
+          : typeof payload?.path === 'string'
+            ? payload.path
+            : typeof payload?.path?.path === 'string'
+              ? payload.path.path
+              : ''
+        const chosen = raw || (findPackCandidates(userData)[0]?.path || '')
         if (!chosen) {
           return { ok: false, reason: 'NO_PACK', message: '没有找到 AI 组件包，请先选择组件包文件' }
         }
@@ -561,15 +605,16 @@ if (!gotLock) {
             mainWindow.webContents.send('workspace:closed', { path: target })
           }
         }
+        // 先停掉 DSH：它在运行时内存里持有工作区表，退出时可能把旧表写回磁盘。
+        const dshWasRunning = Boolean(dshHost && ['ready', 'starting'].includes(dshHost.status?.state))
+        if (dshWasRunning) await dshHost.stopAndWait()
         fs.rmSync(target, { recursive: true, force: true })
         const next = list.filter((item) => !item?.path || path.resolve(item.path) !== target)
         settings.save({ workspaces: next, workspace: settings.get().workspace === target ? '' : settings.get().workspace })
         removeWorkspaceFromDsh(dshHost?.envHome, target)
         removeWorkspaceSessions(dshHost?.envHome, target)
-        // DSH 运行时可能还持有内存里的工作区列表：重启 DSH，让它按写回的磁盘状态重新加载。
-        if (dshHost && (dshHost.status?.state === 'ready' || dshHost.status?.state === 'starting')) {
-          dshHost.restart().catch(() => {})
-        }
+        // 文件改完后重启 DSH，让它按新的工作区表重新加载，右侧 AI 区同步。
+        if (dshWasRunning) dshHost.start().catch(() => {})
         return ok(settings.get().workspaces)
       } catch (error) {
         return fail(error)

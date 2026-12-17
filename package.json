@@ -37,6 +37,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "editors/**/*",
       "package.json"
     ],
     "win": {

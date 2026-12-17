@@ -28,6 +28,7 @@ export function createChatPanel(ctx) {
         <span class="chat-empty-hint" data-state-hint>第一次启动需要几秒钟。</span>
         <div class="chat-empty-actions">
           <button class="button secondary" type="button" data-action="retry" hidden>重试</button>
+          <button class="button secondary" type="button" data-action="install-pick" hidden>选择其他组件包</button>
           <button class="button primary" type="button" data-action="install" hidden>安装 AI 组件</button>
         </div>
       </div>
@@ -41,6 +42,7 @@ export function createChatPanel(ctx) {
   const stateHint = element.querySelector('[data-state-hint]')
   const retryButton = element.querySelector('[data-action="retry"]')
   const installButton = element.querySelector('[data-action="install"]')
+  const installPickButton = element.querySelector('[data-action="install-pick"]')
 
   let unsubscribe = () => {}
   let starting = false
@@ -48,13 +50,14 @@ export function createChatPanel(ctx) {
   let runtimeInfo = null
   let lastStatus = null
 
-  function showState(title, hint, { retry = false, install = false } = {}) {
+  function showState(title, hint, { retry = false, install = false, pick = false } = {}) {
     view.hidden = true
     stateBox.hidden = false
     stateTitle.textContent = title
     stateHint.textContent = hint
     retryButton.hidden = !retry
     installButton.hidden = !install
+    installPickButton.hidden = !pick
   }
 
   function showView(url) {
@@ -109,9 +112,9 @@ export function createChatPanel(ctx) {
     showState(
       '尚未安装 AI 组件',
       name
-        ? `检测到组件包 ${name}，点击“安装 AI 组件”解压到用户目录。`
+        ? `检测到组件包 ${name}，点击“安装 AI 组件”解压到用户目录；也可以从其他文件夹选择组件包。`
         : '请选择 AI 组件包（Ainote-AI-Pack-*.7z），解压到用户目录后即可使用 AI。',
-      { install: true },
+      { install: true, pick: Boolean(name) },
     )
   }
 
@@ -124,27 +127,41 @@ export function createChatPanel(ctx) {
     return runtimeInfo
   }
 
-  installButton.addEventListener('click', async () => {
+  async function runInstall(packPath) {
     if (installing) return
     installing = true
     installButton.disabled = true
+    installPickButton.disabled = true
     try {
-      let pack = runtimeInfo?.candidate?.path || ''
-      if (!pack) {
-        const picked = await dshApi.pickPack()
-        if (!picked || picked.canceled || !picked.path) return
-        pack = picked.path
-      }
+      const pack = packPath || ''
+      if (!pack) return
       showState('正在安装 AI 组件', '正在解压组件包，约需 1–4 分钟，请勿关闭窗口。')
       await dshApi.installPack(pack)
       await refreshRuntime()
       await start()
     } catch (error) {
-      showState('安装 AI 组件失败', error?.message || String(error), { install: true, retry: true })
+      showState('安装 AI 组件失败', error?.message || String(error), { install: true, retry: true, pick: true })
     } finally {
       installing = false
       installButton.disabled = false
+      installPickButton.disabled = false
     }
+  }
+
+  installButton.addEventListener('click', async () => {
+    let pack = runtimeInfo?.candidate?.path || ''
+    if (!pack) {
+      const picked = await dshApi.pickPack()
+      if (!picked || picked.canceled || !picked.path) return
+      pack = picked.path
+    }
+    await runInstall(pack)
+  })
+
+  installPickButton.addEventListener('click', async () => {
+    const picked = await dshApi.pickPack()
+    if (!picked || picked.canceled || !picked.path) return
+    await runInstall(picked.path)
   })
 
   element.querySelector('[data-action="reload"]').addEventListener('click', async () => {

@@ -108,15 +108,15 @@ function fileIconClass(format) {
 
     const file = event.target.closest('[data-file]')
     if (file) {
-      selectedPath = file.dataset.file
-      render()
       if (!workspace) {
         toast?.('演示数据只展示文件树，打开真实文件夹后可预览内容')
         return
       }
+      // 选中状态由 App 在文件真正打开成功后设置，失败时保留原选中项
+      const path = file.dataset.file
       onOpenFile?.({
-        path: selectedPath,
-        name: file.querySelector('.tree-label')?.textContent || selectedPath,
+        path,
+        name: file.querySelector('.tree-label')?.textContent || path,
         format: file.dataset.format,
       })
     }
