@@ -21,6 +21,19 @@
   white-space: normal;
 }
 
+.chat-empty-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chat-empty-actions .button {
+  margin-top: 0;
+}
+
 .chat-host webview {
   flex: 1;
   width: 100%;

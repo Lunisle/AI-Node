@@ -172,7 +172,10 @@ export function openSettingsDialog({ page = 'general', toast, onClosed, onOpenWo
       editorView = null
     }
     if (!editorTable) return '<div class="setting-block"><p class="setting-note">正在读取编辑器…</p></div>'
-    if (!editorTable.editors.length) return '<div class="setting-block"><p class="setting-note">没有已安装的编辑器。</p></div>'
+    const editorDir = editorTable.dir ? escapeHtml(editorTable.dir) : ''
+    if (!editorTable.editors.length) {
+      return `<div class="setting-block"><p class="setting-note">没有已安装的编辑器。把编辑器目录放到 <code>${editorDir}</code> 下即可。</p></div>`
+    }
     const rows = editorTable.editors.map((editor) => `
       <div class="editor-row" data-editor-id="${editor.id}">
         <div class="editor-row-copy">
@@ -187,7 +190,7 @@ export function openSettingsDialog({ page = 'general', toast, onClosed, onOpenWo
       </div>`).join('')
     return `
       <div class="setting-block editor-manager">
-        <p class="setting-note">停用会从编辑器表中移除该编辑器，其文件类型不再打开；移除会删除硬盘上的编辑器目录。</p>
+        <p class="setting-note">编辑器目录：<code>${editorDir}</code>。停用会从编辑器表中移除该编辑器，其文件类型不再打开；移除会删除硬盘上的编辑器目录。</p>
         <div class="editor-list">${rows}</div>
       </div>`
   }
@@ -319,7 +322,9 @@ export function openSettingsDialog({ page = 'general', toast, onClosed, onOpenWo
           const confirmed = window.confirm(`确定移除工作区“${targetName}”吗？\n会删除硬盘上的整个目录：\n${targetPath}\n删除后不可恢复。`)
           if (!confirmed) return
           const next = await workspaceApi.remove(targetPath)
-          state = { ...(state || {}), workspaces: next || [] }
+          // 重新读设置：当前工作区、工作区目录都从主进程的最新状态刷新
+          const fresh = await settingsApi.load().catch(() => null)
+          state = fresh || { ...(state || {}), workspaces: next || [] }
           toast?.(`已移除工作区：${targetName}`)
           render()
         }

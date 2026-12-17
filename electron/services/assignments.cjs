@@ -237,11 +237,18 @@ class AssignmentStore {
   update(id, patch) {
     const item = this.items.find((entry) => entry.id === id)
     if (!item) return null
+    const next = { ...item }
     for (const field of FIELDS) {
       if (Object.prototype.hasOwnProperty.call(patch || {}, field)) {
-        item[field] = normalizeText(patch[field])
+        next[field] = normalizeText(patch[field])
       }
     }
+    if (!next.name) {
+      const error = new Error('作业名称不能为空')
+      error.reason = 'INVALID_INPUT'
+      throw error
+    }
+    Object.assign(item, next)
     item.updatedAt = new Date().toISOString()
     this.save()
     return item

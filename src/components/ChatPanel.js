@@ -26,7 +26,11 @@ export function createChatPanel(ctx) {
         ${icon('message', 'chat-empty-icon')}
         <p data-state-title>正在连接 AI 服务</p>
         <span class="chat-empty-hint" data-state-hint>第一次启动需要几秒钟。</span>
-        <button class="button secondary" type="button" data-action="retry" hidden>重试</button>
+        <div class="chat-empty-actions">
+          <button class="button secondary" type="button" data-action="retry" hidden>重试</button>
+          <button class="button secondary" type="button" data-action="install-pick" hidden>选择其他组件包</button>
+          <button class="button primary" type="button" data-action="install" hidden>安装 AI 组件</button>
+        </div>
       </div>
       <webview data-chat-view hidden></webview>
     </div>`
@@ -37,16 +41,23 @@ export function createChatPanel(ctx) {
   const stateTitle = element.querySelector('[data-state-title]')
   const stateHint = element.querySelector('[data-state-hint]')
   const retryButton = element.querySelector('[data-action="retry"]')
+  const installButton = element.querySelector('[data-action="install"]')
+  const installPickButton = element.querySelector('[data-action="install-pick"]')
 
   let unsubscribe = () => {}
   let starting = false
+  let installing = false
+  let runtimeInfo = null
+  let lastStatus = null
 
-  function showState(title, hint, { retry = false } = {}) {
+  function showState(title, hint, { retry = false, install = false, pick = false } = {}) {
     view.hidden = true
     stateBox.hidden = false
     stateTitle.textContent = title
     stateHint.textContent = hint
     retryButton.hidden = !retry
+    installButton.hidden = !install
+    installPickButton.hidden = !pick
   }
 
   function showView(url) {
@@ -75,6 +86,7 @@ export function createChatPanel(ctx) {
 
   function applyStatus(status) {
     if (!status) return
+    lastStatus = status
     if (status.state === 'ready' && status.url) {
       showView(status.url)
       return
@@ -84,11 +96,73 @@ export function createChatPanel(ctx) {
       return
     }
     if (status.state === 'failed') {
+      const missing = status.code === 'AI_MISSING' || runtimeInfo?.installed === false
+      if (missing) {
+        showMissing()
+        return
+      }
       showState('AI 服务已停止', status.message || '点击重试重新启动。', { retry: true })
       return
     }
     showState('AI 服务未运行', '点击重试启动。', { retry: true })
   }
+
+  function showMissing() {
+    const name = runtimeInfo?.candidate?.name
+    showState(
+      '尚未安装 AI 组件',
+      name
+        ? `检测到组件包 ${name}，点击“安装 AI 组件”解压到用户目录；也可以从其他文件夹选择组件包。`
+        : '请选择 AI 组件包（Ainote-AI-Pack-*.7z），解压到用户目录后即可使用 AI。',
+      { install: true, pick: Boolean(name) },
+    )
+  }
+
+  async function refreshRuntime() {
+    try {
+      runtimeInfo = await dshApi.runtime()
+    } catch {
+      runtimeInfo = null
+    }
+    return runtimeInfo
+  }
+
+  async function runInstall(packPath) {
+    if (installing) return
+    installing = true
+    installButton.disabled = true
+    installPickButton.disabled = true
+    try {
+      const pack = packPath || ''
+      if (!pack) return
+      showState('正在安装 AI 组件', '正在解压组件包，约需 1–4 分钟，请勿关闭窗口。')
+      await dshApi.installPack(pack)
+      await refreshRuntime()
+      await start()
+    } catch (error) {
+      showState('安装 AI 组件失败', error?.message || String(error), { install: true, retry: true, pick: true })
+    } finally {
+      installing = false
+      installButton.disabled = false
+      installPickButton.disabled = false
+    }
+  }
+
+  installButton.addEventListener('click', async () => {
+    let pack = runtimeInfo?.candidate?.path || ''
+    if (!pack) {
+      const picked = await dshApi.pickPack()
+      if (!picked || picked.canceled || !picked.path) return
+      pack = picked.path
+    }
+    await runInstall(pack)
+  })
+
+  installPickButton.addEventListener('click', async () => {
+    const picked = await dshApi.pickPack()
+    if (!picked || picked.canceled || !picked.path) return
+    await runInstall(picked.path)
+  })
 
   element.querySelector('[data-action="reload"]').addEventListener('click', async () => {
     toast.show('正在重启 AI 服务')
@@ -105,6 +179,11 @@ export function createChatPanel(ctx) {
   try {
     unsubscribe = dshApi.onStatus(applyStatus)
     dshApi.state().then(applyStatus).catch(() => {})
+    refreshRuntime().then((info) => {
+      if (info && !info.installed && lastStatus && lastStatus.state !== 'ready' && lastStatus.state !== 'starting') {
+        showMissing()
+      }
+    })
     void start()
   } catch (error) {
     showState('未连接桌面能力', error?.message || '请通过 Electron 外壳启动。', { retry: true })

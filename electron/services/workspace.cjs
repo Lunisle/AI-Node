@@ -313,8 +313,15 @@ class WorkspaceService {
       keep.schemaVersion = null
       keep.createdAt = null
       keep.dataVersion = 0
+      const previous = this.storage
       this.root = keep.path
       this.info = keep
+      this.storage = storage
+      this.notesStore = new NoteStore(storage)
+      this.materials = await this.loadMaterials()
+      if (previous && previous !== storage) {
+        await previous.releaseWriter().catch(() => {})
+      }
       return keep
     }
 

@@ -327,6 +327,11 @@ export function createEditorPane({ ctx, onOpen, onClose }) {
       view.destroy()
       view = null
     }
+    // 清掉上一轮挂载留下的预览容器（代码视图 DOM 已随 view.destroy 移除）
+    previewWrap = null
+    tocEl = null
+    previewEl = null
+    surface.replaceChildren()
     if (!doc) return
     const extensions = [
       basicSetup,
